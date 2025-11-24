@@ -3,6 +3,8 @@ const express = require('express');
 const dotenv = require('dotenv');
 const mongoose = require('mongoose'); // Import Mongoose để kiểm tra trạng thái kết nối
 const connectDB = require('./models/db'); // Import hàm kết nối CSDL từ file db.js
+const authRoutes = require('./routes/authRoutes');
+
 
 // --- 2. IMPORT CÁC ROUTER (TỪ TUẦN 02) ---
 // Ghi chú: Đây là nơi chúng ta nhập các file định tuyến (routes) đã tách module.
@@ -27,6 +29,8 @@ connectDB();
 // Middleware này BẮT BUỘC phải có để Express có thể đọc dữ liệu JSON
 // mà client (Postman/Frontend) gửi lên trong Body của request POST/PUT/PATCH.
 app.use(express.json());
+
+app.use('/api/v1/auth', authRoutes);
 
 // --- 7. ĐỊNH TUYẾN (API ROUTES) ---
 // Ghi chú: Gán các router đã import vào các đường dẫn gốc (base path).

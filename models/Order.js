@@ -1,34 +1,56 @@
 const mongoose = require('mongoose');
 
-// Schema cho mặt hàng (Schema nhúng)
+// Schema mặt hàng bên trong đơn hàng
 const orderItemSchema = new mongoose.Schema({
-  productName: { type: String, required: true }, // Tên sản phẩm
-  price: { type: Number, required: true },       // Giá sản phẩm
-  quantity: { type: Number, required: true },    // Số lượng mua
-  _id: { type: mongoose.Schema.Types.ObjectId, required: false } // ID riêng (có thể tắt để tối ưu)
-  // Ghi chú: _id: false – Tắt ID riêng cho tài liệu nhúng để tối ưu hóa
-});
-
-// Schema cho đơn hàng
-const orderSchema = new mongoose.Schema({
-  // Tham chiếu: User đến bảng người dùng
-  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-
-  // Danh sách các mặt hàng đã mua (nhúng để tối ưu việc đọc dữ liệu)
-  items: {
-    type: [orderItemSchema],
-    required: true
+  product: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: 'Product', 
+    required: true 
   },
 
-  totalAmount: { type: Number, required: true, min: 0 }, // Tổng tiền đơn hàng
+  productName: { 
+    type: String, 
+    required: true 
+  }, 
 
-  // Trạng thái đơn hàng với các giá trị cố định
-  status: {
-    type: String,
-    enum: ['Pending', 'Delivered', 'Cancelled'], // Chờ xử lý, Đã giao, Đã hủy
-    default: 'Pending'
+  price: { 
+    type: Number, 
+    required: true 
+  },
+
+  quantity: { 
+    type: Number, 
+    required: true 
   }
 });
 
-// Xuất mô hình để sử dụng trong ứng dụng
+// Schema đơn hàng
+const orderSchema = new mongoose.Schema(
+  {
+    user: { 
+      type: mongoose.Schema.Types.ObjectId, 
+      ref: 'User', 
+      required: true 
+    },
+
+    items: {
+      type: [orderItemSchema],
+      required: true
+    },
+
+    totalAmount: { 
+      type: Number, 
+      required: true, 
+      min: 0 
+    },
+
+    status: {
+      type: String,
+      enum: ['Pending', 'Delivered', 'Cancelled'],
+      default: 'Pending'
+    }
+  },
+  { timestamps: true }
+);
+
 module.exports = mongoose.model('Order', orderSchema);

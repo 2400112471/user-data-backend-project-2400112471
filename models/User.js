@@ -18,27 +18,26 @@ const userSchema = new mongoose.Schema({
     match: [/^\S+@\S+\.\S+$/, "Email không hợp lệ"],
   },
 
+  // Thêm ROLE vào đây
+  role: {
+    type: String,
+    enum: ["user", "admin"],
+    default: "user"
+  },
+
   password: {
     type: String,
     required: [true, "Password không được để trống"],
     minlength: [6, "Password tối thiểu 6 ký tự"],
-    select: false // Không bao giờ trả password ra ngoài
+    select: false 
   }
 });
 
-// ---------------------------------------------
-// Hook tự động Hash mật khẩu trước khi lưu
-// ---------------------------------------------
+// Hash password trước khi lưu
 userSchema.pre("save", async function (next) {
-  // Nếu password chưa thay đổi → bỏ qua
   if (!this.isModified("password")) return next();
-
-  // Tạo salt (muối)
   const salt = await bcrypt.genSalt(10);
-
-  // Hash password
   this.password = await bcrypt.hash(this.password, salt);
-
   next();
 });
 

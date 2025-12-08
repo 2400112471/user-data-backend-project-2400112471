@@ -4,11 +4,16 @@ const dotenv = require('dotenv');
 const mongoose = require('mongoose'); // Import Mongoose để kiểm tra trạng thái kết nối
 const connectDB = require('./models/db'); // Import hàm kết nối CSDL từ file db.js
 const authRoutes = require('./routes/authRoutes');
+const userRoutes = require('./routes/userRoutes');
+// server.js / index.js
+const productRoutes = require('./routes/productRoutes'); // add at top
+// ...
+
 
 
 // --- 2. IMPORT CÁC ROUTER (TỪ TUẦN 02) ---
 // Ghi chú: Đây là nơi chúng ta nhập các file định tuyến (routes) đã tách module.
-const userRoutes = require('./routes/userRoutes');
+
 // (Các router khác như orderRoutes, reviewRoutes... sẽ được thêm ở các tuần sau
 
 // --- 3. CẤU HÌNH BIẾN MÔI TRƯỜNG (.env) ---
@@ -31,7 +36,8 @@ connectDB();
 app.use(express.json());
 
 app.use('/api/v1/auth', authRoutes);
-
+// product routes
+app.use('/api/v1/products', productRoutes);
 // --- 7. ĐỊNH TUYẾN (API ROUTES) ---
 // Ghi chú: Gán các router đã import vào các đường dẫn gốc (base path).
 // Bất kỳ request nào bắt đầu bằng '/api/v1/users' sẽ được chuyển đến 'userRoutes' xử lý.

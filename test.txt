@@ -1,0 +1,52 @@
+1. get
+http://localhost:3000/
+
+2. LOGIN ADMIN
+-> Authorization
+Type: Bearer Token
+Token: <token-admin>
+POST http://localhost:3000/api/v1/auth/login
+
+{
+  "email": "admin@gmail.com",
+  "password": "123456"
+}
+token: 
+
+3. TẠO PRODUCT + UPLOAD ẢNH
+POST http://localhost:3000/api/v1/products
+
+{
+  "message": "Tạo sản phẩm thành công",
+  "data": {
+    "name": "Sách NodeJS",
+    "price": 120000,
+    "imageUrl": "https://res.cloudinary.com/..."
+  }
+}
+
+4. XEM DANH SÁCH PRODUCT
+GET /api/v1/products
+http://localhost:3000/api/v1/products
+
+
+5. UPDATE PRODUCT + ĐỔI ẢNH
+PUT /api/v1/products/:id
+
+Authorization
+
+Bearer Token
+
+Body → form-data
+
+image → File (ảnh mới)
+
+price → 150000
+
+✔ Ảnh mới được update
+✔ imageUrl đổi
+
+
+
+6. DELETE PRODUCT (ADMIN)
+/api/v1/products/:id

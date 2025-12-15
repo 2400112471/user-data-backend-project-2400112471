@@ -9,6 +9,10 @@ const userRoutes = require('./routes/userRoutes');
 const productRoutes = require('./routes/productRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 
+const errorHandler = require('./middleware/errorMiddleware');
+
+
+
 // --- 2. LOAD .ENV ---
 dotenv.config();
 
@@ -19,14 +23,18 @@ const app = express();
 connectDB();
 
 // --- 5. MIDDLEWARE ---
-// ❗ BẮT BUỘC PHẢI ĐỂ TRƯỚC MỌI ROUTE
+
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // --- 6. ROUTES ---
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/orders', orderRoutes);   // ✔ đặt đúng vị trí
+
+// routes ở trên
+app.use(errorHandler);
 
 // --- 7. BASE ROUTE ---
 app.get('/', (req, res) => {

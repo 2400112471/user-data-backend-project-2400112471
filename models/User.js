@@ -18,11 +18,14 @@ const userSchema = new mongoose.Schema({
     match: [/^\S+@\S+\.\S+$/, "Email không hợp lệ"],
   },
 
-  // Thêm ROLE vào đây
   role: {
     type: String,
     enum: ["user", "admin"],
     default: "user"
+  },
+
+  avatarUrl: {
+    type: String
   },
 
   password: {

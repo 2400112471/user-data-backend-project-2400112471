@@ -1,30 +1,30 @@
-// routes/userRoutes.js
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
 const { protect, authorize } = require('../middleware/authMiddleware');
+const upload = require('../middleware/uploadMiddleware');
+const cloudinary = require('../utils/cloudinary');
 
 /**
  * ADMIN: Lấy tất cả user
  */
-router.get('/', protect, authorize('admin'), async (req, res) => {
+router.get('/', protect, authorize('admin'), async (req, res, next) => {
   try {
-    const users = await User.find();
+    const users = await User.find().select('-password');
     res.status(200).json({
       message: 'Lấy danh sách Users thành công (Admin only)',
       count: users.length,
       data: users
     });
   } catch (err) {
-    res.status(500).json({ message: 'Lỗi Server', error: err.message });
+    next(err);
   }
 });
 
 /**
  * GET /me - lấy profile của chính người đang login
- * protect middleware đã gán req.user
  */
-router.get('/me', protect, async (req, res) => {
+router.get('/me', protect, (req, res) => {
   res.status(200).json({
     message: 'Lấy thông tin cá nhân thành công',
     data: req.user
@@ -33,78 +33,124 @@ router.get('/me', protect, async (req, res) => {
 
 /**
  * PUT /me - user tự cập nhật hồ sơ
- * Chỉ cho phép cập nhật những trường an toàn (vd: profile object)
- * KHÔNG cho phép sửa role hoặc password từ endpoint này
  */
-router.put('/me', protect, async (req, res) => {
+router.put('/me', protect, async (req, res, next) => {
   try {
     const updates = {};
 
-    // Nếu client gửi profile object thì update
     if (req.body.profile && typeof req.body.profile === 'object') {
       updates.profile = req.body.profile;
     }
 
-    // Có thể cho phép update các trường cụ thể khác nếu cần, ví dụ phone, address
-    // Không bao gồm role, password, email (hoặc handle email change qua flow xác thực)
-
-    // Nếu không có gì để cập nhật
     if (Object.keys(updates).length === 0) {
-      return res.status(400).json({ message: 'Không có dữ liệu hợp lệ để cập nhật' });
+      res.status(400);
+      throw new Error('Không có dữ liệu hợp lệ để cập nhật');
     }
 
-    const updatedUser = await User.findByIdAndUpdate(req.user._id, updates, {
-      new: true,
-      runValidators: true
-    }).select('-password');
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      updates,
+      { new: true, runValidators: true }
+    ).select('-password');
 
-    res.status(200).json({ message: 'Cập nhật hồ sơ thành công', data: updatedUser });
+    res.status(200).json({
+      message: 'Cập nhật hồ sơ thành công',
+      data: updatedUser
+    });
   } catch (err) {
-    res.status(400).json({ message: 'Cập nhật thất bại', error: err.message });
+    next(err);
   }
 });
+
+/**
+ * ✅ UPLOAD AVATAR
+ */
+router.post(
+  '/upload-avatar',
+  protect,
+  upload.single('avatar'),
+  async (req, res, next) => {
+    try {
+      if (!req.file) {
+        res.status(400);
+        throw new Error('Vui lòng chọn ảnh');
+      }
+
+      const result = await cloudinary.uploader.upload(
+        `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`,
+        { folder: 'avatars' }
+      );
+
+      const user = await User.findByIdAndUpdate(
+        req.user._id,
+        { avatarUrl: result.secure_url },
+        { new: true }
+      ).select('-password');
+
+      res.status(200).json({
+        message: 'Upload avatar thành công',
+        avatarUrl: user.avatarUrl
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 /**
  * ADMIN: Lấy user theo id
  */
-router.get('/:id', protect, authorize('admin'), async (req, res) => {
+router.get('/:id', protect, authorize('admin'), async (req, res, next) => {
   try {
-    const u = await User.findById(req.params.id);
-    if (!u) return res.status(404).json({ message: 'Không tìm thấy User' });
+    const u = await User.findById(req.params.id).select('-password');
+    if (!u) {
+      res.status(404);
+      throw new Error('Không tìm thấy User');
+    }
     res.status(200).json({ message: 'Tìm thấy User', data: u });
   } catch (err) {
-    res.status(400).json({ message: 'ID không hợp lệ', error: err.message });
+    next(err);
   }
 });
 
 /**
- * ADMIN: Cập nhật user (toàn quyền admin)
+ * ADMIN: Cập nhật user
  */
-router.put('/:id', protect, authorize('admin'), async (req, res) => {
+router.put('/:id', protect, authorize('admin'), async (req, res, next) => {
   try {
-    // Admin có thể cập nhật nhiều trường (tránh cập nhật password trực tiếp)
-    const updated = await User.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    }).select('-password');
+    const updated = await User.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    ).select('-password');
 
-    if (!updated) return res.status(404).json({ message: 'Không tìm thấy User' });
-    res.status(200).json({ message: 'Cập nhật User thành công', data: updated });
+    if (!updated) {
+      res.status(404);
+      throw new Error('Không tìm thấy User');
+    }
+
+    res.status(200).json({
+      message: 'Cập nhật User thành công',
+      data: updated
+    });
   } catch (err) {
-    res.status(400).json({ message: 'Cập nhật thất bại', error: err.message });
+    next(err);
   }
 });
 
 /**
  * ADMIN: Xóa user
  */
-router.delete('/:id', protect, authorize('admin'), async (req, res) => {
+router.delete('/:id', protect, authorize('admin'), async (req, res, next) => {
   try {
     const deleted = await User.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ message: 'Không tìm thấy User' });
+    if (!deleted) {
+      res.status(404);
+      throw new Error('Không tìm thấy User');
+    }
     res.status(204).send();
   } catch (err) {
-    res.status(500).json({ message: 'Xóa thất bại', error: err.message });
+    next(err);
   }
 });
 

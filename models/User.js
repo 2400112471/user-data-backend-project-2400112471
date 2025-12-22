@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 
 const userSchema = new mongoose.Schema({
   username: {
@@ -33,7 +34,16 @@ const userSchema = new mongoose.Schema({
     required: [true, "Password không được để trống"],
     minlength: [6, "Password tối thiểu 6 ký tự"],
     select: false 
-  }
+  },
+  
+  resetPasswordToken: {
+  type: String,
+  select: false
+},
+resetPasswordExpire: {
+  type: Date
+}
+
 });
 
 // Hash password trước khi lưu
@@ -43,5 +53,19 @@ userSchema.pre("save", async function (next) {
   this.password = await bcrypt.hash(this.password, salt);
   next();
 });
+
+userSchema.methods.getResetPasswordToken = function () {
+  const resetToken = crypto.randomBytes(20).toString("hex");
+
+  this.resetPasswordToken = crypto
+    .createHash("sha256")
+    .update(resetToken)
+    .digest("hex");
+
+  this.resetPasswordExpire = Date.now() + 10 * 60 * 1000;
+
+  return resetToken;
+};
+
 
 module.exports = mongoose.model("User", userSchema);
